@@ -1,1 +1,1542 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate Linear Scale & Ruler Generator</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Instrument+Serif&family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- jsPDF Library for physical-size export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+            background-color: #0b0f19;
+            color: #f3f4f6;
+        }
+        /* Custom scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #111827;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #374151;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4b5563;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden">
+
+    <!-- Header -->
+    <header class="border-b border-gray-800 bg-gray-950/80 backdrop-blur-md sticky top-0 z-40 px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+            <div class="p-2 bg-indigo-600 rounded-xl text-white shadow-lg shadow-indigo-500/20">
+                <i data-lucide="ruler" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <h1 class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-white via-gray-100 to-gray-400 bg-clip-text text-transparent">Linear Scale Studio</h1>
+                <p class="text-xs text-gray-400">Design &amp; Download Vector-Accurate Actual Size Rulers</p>
+            </div>
+        </div>
+        <div class="flex items-center space-x-4">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                <span class="w-1.5 h-1.5 mr-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                Vector Engines Ready
+            </span>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+        
+        <!-- Left Sidebar: Controls -->
+        <aside class="w-full lg:w-[460px] border-r border-gray-800 bg-gray-950 flex flex-col max-h-[calc(100vh-73px)] overflow-y-auto">
+            
+            <!-- Quick Preset Selector -->
+            <div class="p-5 border-b border-gray-800/80 bg-gray-900/30">
+                <h2 class="text-xs font-semibold text-indigo-400 tracking-wider uppercase mb-3 flex items-center gap-1.5">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Preset Configurations
+                </h2>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="applyPreset('metric-15cm')" class="flex flex-col items-start p-2.5 rounded-lg border border-gray-800 hover:border-indigo-500 hover:bg-indigo-500/5 transition text-left group">
+                        <span class="text-xs font-bold group-hover:text-indigo-300">15 cm School Ruler</span>
+                        <span class="text-[10px] text-gray-500">Metric, 1mm intervals</span>
+                    </button>
+                    <button onclick="applyPreset('inch-6')" class="flex flex-col items-start p-2.5 rounded-lg border border-gray-800 hover:border-indigo-500 hover:bg-indigo-500/5 transition text-left group">
+                        <span class="text-xs font-bold group-hover:text-indigo-300">6 Inch Workshop Scale</span>
+                        <span class="text-[10px] text-gray-500">Imperial, 1/16th ticks</span>
+                    </button>
+                    <button onclick="applyPreset('pipette-grid')" class="flex flex-col items-start p-2.5 rounded-lg border border-gray-800 hover:border-indigo-500 hover:bg-indigo-500/5 transition text-left group">
+                        <span class="text-xs font-bold group-hover:text-indigo-300">100-Element Grid</span>
+                        <span class="text-[10px] text-gray-500">Custom sequential subdivisions</span>
+                    </button>
+                    <button onclick="applyPreset('engineering-vertical')" class="flex flex-col items-start p-2.5 rounded-lg border border-gray-800 hover:border-indigo-500 hover:bg-indigo-500/5 transition text-left group">
+                        <span class="text-xs font-bold group-hover:text-indigo-300">300mm Technical (Vert)</span>
+                        <span class="text-[10px] text-gray-500">Vertical offset millimeter scale</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Configuration Panels (Accordion style or grouped) -->
+            <div class="p-5 space-y-6">
+
+                <!-- 1. MODE & ORIENTATION -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-semibold text-gray-200">Scale Mode & Layout</h3>
+                        <i data-lucide="settings-2" class="w-4 h-4 text-gray-400"></i>
+                    </div>
+                    
+                    <!-- Generator Mode Tab -->
+                    <div class="grid grid-cols-2 p-1 bg-gray-900 rounded-lg border border-gray-800">
+                        <button id="mode-physical-btn" onclick="setMode('physical')" class="py-1.5 px-3 rounded text-xs font-medium transition bg-indigo-600 text-white shadow">
+                            Physical Dimensions
+                        </button>
+                        <button id="mode-grid-btn" onclick="setMode('grid')" class="py-1.5 px-3 rounded text-xs font-medium transition text-gray-400 hover:text-white">
+                            Grid Element Count
+                        </button>
+                    </div>
+
+                    <!-- Orientation Tab -->
+                    <div class="grid grid-cols-2 p-1 bg-gray-900 rounded-lg border border-gray-800">
+                        <button id="orient-h-btn" onclick="setOrientation('horizontal')" class="py-1.5 px-3 rounded text-xs font-medium transition bg-indigo-600 text-white shadow flex items-center justify-center gap-1">
+                            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i> Horizontal
+                        </button>
+                        <button id="orient-v-btn" onclick="setOrientation('vertical')" class="py-1.5 px-3 rounded text-xs font-medium transition text-gray-400 hover:text-white flex items-center justify-center gap-1">
+                            <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i> Vertical
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. SCALE CONFIGURATION -->
+                <div class="space-y-4 border-t border-gray-900 pt-5">
+                    <h3 class="text-sm font-semibold text-gray-200 flex items-center gap-2">
+                        <i data-lucide="sliders-horizontal" class="w-4 h-4 text-indigo-400"></i> Dimensional Specs
+                    </h3>
+
+                    <!-- PHYSICAL RULER CONTROLS -->
+                    <div id="physical-controls" class="space-y-3">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1">Ruler Length</label>
+                                <div class="relative">
+                                    <input type="number" id="phys-length" oninput="updateRuler()" value="15" min="1" max="1000" step="any" class="w-full bg-gray-900 border border-gray-800 rounded px-3 py-1.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1">Length Unit</label>
+                                <select id="phys-unit" onchange="changeUnit()" class="w-full bg-gray-900 border border-gray-800 rounded px-3 py-1.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                                    <option value="cm" selected>Centimeters (cm)</option>
+                                    <option value="mm">Millimeters (mm)</option>
+                                    <option value="in">Inches (in)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1">Subdivisions</label>
+                                <select id="phys-subdiv" onchange="updateRuler()" class="w-full bg-gray-900 border border-gray-800 rounded px-3 py-1.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                                    <!-- Populated dynamically depending on unit selection -->
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1">Major Label Markings</label>
+                                <select id="phys-major-interval" onchange="updateRuler()" class="w-full bg-gray-900 border border-gray-800 rounded px-3 py-1.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                                    <!-- Populated dynamically depending on unit selection -->
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ARBITRARY GRID CONTROLS -->
+                    <div id="grid-controls" class="space-y-3 hidden">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1">Total Elements</label>
+                                <input type="number" id="grid-elements" oninput="updateRuler()" value="100" min="2" max="2000" class="w-full bg-gray-900 border border-gray-800 rounded px-3 py-1.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1">Major Ticks Every</label>
+                                <input type="number" id="grid-major-idx" oninput="updateRuler()" value="5" min="1" max="500" class="w-full bg-gray-900 border border-gray-800 rounded px-3 py-1.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1">Step Resolution (px)</label>
+                                <input type="number" id="grid-pixel-step" oninput="updateRuler()" value="6" min="1" max="100" class="w-full bg-gray-900 border border-gray-800 rounded px-3 py-1.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                                <span class="text-[10px] text-gray-500 mt-1 block">Pixel spacing between elements</span>
+                            </div>
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1">Medium Ticks Every</label>
+                                <input type="number" id="grid-medium-idx" oninput="updateRuler()" value="0" min="0" max="500" class="w-full bg-gray-900 border border-gray-800 rounded px-3 py-1.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                                <span class="text-[10px] text-gray-500 mt-1 block">Set 0 to disable</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- DIMENSIONS (Height/Width of scale panel itself) -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs text-gray-400 mb-1">Ruler Band Width</label>
+                            <input type="number" id="ruler-band-size" oninput="updateRuler()" value="50" min="10" max="500" class="w-full bg-gray-900 border border-gray-800 rounded px-3 py-1.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                            <span class="text-[10px] text-gray-500 mt-1 block">Cross-sectional size (px)</span>
+                        </div>
+                        <div class="flex items-center justify-start pt-5">
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="checkbox" id="reverse-scale" onchange="updateRuler()" class="rounded bg-gray-900 border-gray-800 text-indigo-600 focus:ring-indigo-500 h-4 w-4">
+                                <span class="text-xs text-gray-400">Reverse Direction</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. LABELS & NUMBERING SYSTEM -->
+                <div class="space-y-4 border-t border-gray-900 pt-5">
+                    <h3 class="text-sm font-semibold text-gray-200 flex items-center gap-2">
+                        <i data-lucide="type" class="w-4 h-4 text-indigo-400"></i> Numbers &amp; Lettering Customization
+                    </h3>
+
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="checkbox" id="show-numbers" onchange="toggleNumberingInputs()" checked class="rounded bg-gray-900 border-gray-800 text-indigo-600 focus:ring-indigo-500 h-4 w-4">
+                                <span class="text-xs text-gray-300 font-medium">Render Numeric/Text Labels</span>
+                            </label>
+                        </div>
+
+                        <!-- Numbering Options Subpanel -->
+                        <div id="numbering-options" class="space-y-3 pl-6 border-l-2 border-indigo-900">
+                            
+                            <!-- Label Sequence Pattern -->
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1">Label Scheme/Style</label>
+                                <select id="label-style" onchange="updateRuler()" class="w-full bg-gray-900 border border-gray-800 rounded px-3 py-1.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                                    <option value="standard" selected>Standard Numbers (0, 1, 2, 3...)</option>
+                                    <option value="tens">Tens Multiple (0, 10, 20, 30...)</option>
+                                    <option value="alternating-ticks">Alternating Pipe Ticks (0, |, 10, |, 20...)</option>
+                                    <option value="custom">Custom Repeat Pattern (Enter below)</option>
+                                </select>
+                            </div>
+
+                            <!-- Custom Label Value Inputs -->
+                            <div id="custom-pattern-container" class="hidden">
+                                <label class="block text-xs text-gray-400 mb-1">Custom Repeated Values (Comma Separated)</label>
+                                <input type="text" id="custom-pattern" oninput="updateRuler()" value="0, |, II, |, IV, |, VI" placeholder="e.g. 0, |, 10, |, 20" class="w-full bg-gray-900 border border-gray-800 rounded px-3 py-1.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                                <span class="text-[10px] text-gray-500 mt-1 block">Used for custom graduation symbols</span>
+                            </div>
+
+                            <!-- Numbering Alignments -->
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs text-gray-400 mb-1">Text Alignment</label>
+                                    <select id="text-align" onchange="updateRuler()" class="w-full bg-gray-900 border border-gray-800 rounded px-3 py-1.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                                        <option value="ticks-side" selected>Adjacent to Ticks</option>
+                                        <option value="opposite-side">Opposite Side</option>
+                                        <option value="center-band">Centered in Band</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-gray-400 mb-1">Label Offset (px)</label>
+                                    <input type="number" id="label-offset" oninput="updateRuler()" value="12" class="w-full bg-gray-900 border border-gray-800 rounded px-3 py-1.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                                </div>
+                            </div>
+
+                            <!-- Number Font Config -->
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs text-gray-400 mb-1">Text Orientation</label>
+                                    <select id="text-rotation" onchange="updateRuler()" class="w-full bg-gray-900 border border-gray-800 rounded px-3 py-1.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                                        <option value="parallel" selected>Parallel to Ruler</option>
+                                        <option value="perpendicular">Perpendicular</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-gray-400 mb-1">Custom Font Size (pt)</label>
+                                    <input type="number" id="font-size" oninput="updateRuler()" value="10" min="4" max="72" class="w-full bg-gray-900 border border-gray-800 rounded px-3 py-1.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. TICK DESIGN & STYLING -->
+                <div class="space-y-4 border-t border-gray-900 pt-5">
+                    <h3 class="text-sm font-semibold text-gray-200 flex items-center gap-2">
+                        <i data-lucide="palette" class="w-4 h-4 text-indigo-400"></i> Graphic Style &amp; Colors
+                    </h3>
+
+                    <div class="space-y-4">
+                        <!-- Tick Heights -->
+                        <div class="grid grid-cols-3 gap-2">
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1">Major Tick Lg</label>
+                                <input type="number" id="tick-major-len" oninput="updateRuler()" value="24" min="2" max="200" class="w-full bg-gray-900 border border-gray-800 rounded px-2 py-1 text-xs text-white focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1">Medium Tick Lg</label>
+                                <input type="number" id="tick-med-len" oninput="updateRuler()" value="16" min="1" max="200" class="w-full bg-gray-900 border border-gray-800 rounded px-2 py-1 text-xs text-white focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1">Minor Tick Lg</label>
+                                <input type="number" id="tick-minor-len" oninput="updateRuler()" value="10" min="0" max="200" class="w-full bg-gray-900 border border-gray-800 rounded px-2 py-1 text-xs text-white focus:outline-none">
+                            </div>
+                        </div>
+
+                        <!-- Aesthetic Type Selectors -->
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1">Ruler Styling Theme</label>
+                                <select id="ruler-theme" onchange="applyVisualTheme()" class="w-full bg-gray-900 border border-gray-800 rounded px-3 py-1.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                                    <option value="classic" selected>Classic Black on White</option>
+                                    <option value="dark-tech">Dark Tech (Slate/Orange)</option>
+                                    <option value="blueprint">Technical Blueprint</option>
+                                    <option value="wood">Vintage Woodcraft</option>
+                                    <option value="minimal">Ultra Minimalist</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1">Active Font Family</label>
+                                <select id="ruler-font" onchange="updateRuler()" class="w-full bg-gray-900 border border-gray-800 rounded px-3 py-1.5 text-sm text-white focus:outline-none">
+                                    <option value="sans" selected>Inter (Modern Sans-Serif)</option>
+                                    <option value="serif">Playfair (Elegant Serif)</option>
+                                    <option value="mono">Fira Code (Monospace Technical)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Color customizers -->
+                        <div class="grid grid-cols-3 gap-2">
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1">Backing Hex</label>
+                                <div class="flex items-center space-x-1">
+                                    <input type="color" id="col-bg" oninput="updateRuler()" value="#ffffff" class="w-7 h-7 bg-transparent border-0 cursor-pointer">
+                                    <span class="text-[10px] text-gray-500 uppercase font-mono">BG</span>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1">Tick Hex</label>
+                                <div class="flex items-center space-x-1">
+                                    <input type="color" id="col-tick" oninput="updateRuler()" value="#000000" class="w-7 h-7 bg-transparent border-0 cursor-pointer">
+                                    <span class="text-[10px] text-gray-500 uppercase font-mono">TICK</span>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1">Text Hex</label>
+                                <div class="flex items-center space-x-1">
+                                    <input type="color" id="col-text" oninput="updateRuler()" value="#000000" class="w-7 h-7 bg-transparent border-0 cursor-pointer">
+                                    <span class="text-[10px] text-gray-500 uppercase font-mono">TXT</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Advanced Line Options -->
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1">Tick Stroke (px)</label>
+                                <input type="number" id="tick-stroke" oninput="updateRuler()" value="1.5" min="0.1" max="10" step="0.1" class="w-full bg-gray-900 border border-gray-800 rounded px-3 py-1.5 text-sm text-white focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1">Ruler Frame style</label>
+                                <select id="frame-style" onchange="updateRuler()" class="w-full bg-gray-900 border border-gray-800 rounded px-3 py-1.5 text-sm text-white focus:outline-none">
+                                    <option value="complete" selected>Full Solid Box</option>
+                                    <option value="open">Open (No backline)</option>
+                                    <option value="top-bottom">Tick-side line only</option>
+                                    <option value="frameless">No Border outline</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. ABOUT/PRINT ADVICE -->
+                <div class="bg-gray-900/60 border border-gray-800/80 rounded-xl p-4 space-y-2">
+                    <h4 class="text-xs font-bold text-gray-300 flex items-center gap-1.5">
+                        <i data-lucide="printer" class="w-3.5 h-3.5 text-indigo-400"></i> Actual Size Printing Tip
+                    </h4>
+                    <p class="text-[11px] text-gray-400 leading-relaxed">
+                        To get a **perfect 100% physical size ruler** when printing the generated vector PDF:
+                    </p>
+                    <ol class="list-decimal list-inside text-[11px] text-gray-400 space-y-1 pl-1">
+                        <li>Open the generated PDF.</li>
+                        <li>In the Print Dialog, always set your **"Scale" to 100%** or **"Actual Size"**.</li>
+                        <li>*Do not* select "Fit to paper layout/Fit to margins".</li>
+                    </ol>
+                </div>
+
+            </div>
+        </aside>
+
+        <!-- Right Pane: Interactive Live Sandbox Viewport -->
+        <section class="flex-1 bg-gray-900/40 flex flex-col overflow-hidden relative">
+            
+            <!-- Quick Viewport Toolbar -->
+            <div class="border-b border-gray-800 bg-gray-950/60 backdrop-blur-sm px-6 py-3 flex items-center justify-between z-10">
+                <div class="flex items-center space-x-4">
+                    <span class="text-xs font-semibold text-gray-400">WORKSPACE MONITOR</span>
+                    <div class="h-4 w-px bg-gray-800"></div>
+                    <div class="flex items-center space-x-1.5 text-[11px] text-gray-400">
+                        <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+                        <span id="canvas-status">Scale: Physical A4 Centered</span>
+                    </div>
+                </div>
+
+                <div class="flex items-center space-x-2">
+                    <button onclick="zoomView(0.9)" class="p-1.5 bg-gray-900 hover:bg-gray-800 rounded border border-gray-800 text-gray-300 transition" title="Zoom Out">
+                        <i data-lucide="zoom-out" class="w-4 h-4"></i>
+                    </button>
+                    <span id="zoom-indicator" class="text-xs font-mono text-gray-400 px-1 w-12 text-center">100%</span>
+                    <button onclick="zoomView(1.1)" class="p-1.5 bg-gray-900 hover:bg-gray-800 rounded border border-gray-800 text-gray-300 transition" title="Zoom In">
+                        <i data-lucide="zoom-in" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="resetZoom()" class="p-1.5 bg-gray-900 hover:bg-gray-800 rounded border border-gray-800 text-gray-300 transition" title="Reset View">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- The Ruler Workspace Canvas -->
+            <div class="flex-1 overflow-auto p-8 flex items-center justify-center relative select-none">
+                
+                <!-- Inner grid/cloth backplane -->
+                <div class="absolute inset-0 bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:24px_24px] opacity-60"></div>
+
+                <!-- Live Container -->
+                <div id="ruler-container" class="relative z-10 p-12 bg-[#121622] rounded-2xl shadow-2xl border border-gray-800/80 transition-transform origin-center flex items-center justify-center min-h-[300px] min-w-[300px]">
+                    <!-- Dynamic SVG goes here -->
+                </div>
+
+            </div>
+
+            <!-- Calibration Card Sandbox Overlay (Slide-up modal / helper widget) -->
+            <div class="border-t border-gray-800 bg-gray-950/90 px-6 py-4 flex flex-col md:flex-row items-center justify-between gap-4 z-20">
+                <div class="flex items-center space-x-3">
+                    <div class="p-2 bg-indigo-600/10 text-indigo-400 rounded-lg">
+                        <i data-lucide="credit-card" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h4 class="text-xs font-bold text-white">Interactive Screen Calibration Overlay</h4>
+                        <p class="text-[10px] text-gray-400">Match the physical size of a credit card to calibrate your current screen pixel-scaling factor.</p>
+                    </div>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <!-- Screen scale calibrator -->
+                    <div class="flex items-center space-x-2">
+                        <span class="text-xs text-gray-400">Screen PPI Calibrator:</span>
+                        <input type="range" id="screen-ppi-slider" oninput="changePPISlider(this.value)" min="50" max="180" value="96" class="w-32 accent-indigo-500 h-1.5 bg-gray-800 rounded-lg appearance-none cursor-pointer">
+                        <span id="ppi-val" class="text-xs font-mono text-indigo-400 w-16">96 DPI</span>
+                    </div>
+
+                    <button onclick="toggleCardCalibration()" class="px-3 py-1.5 bg-gray-900 hover:bg-gray-800 text-gray-300 text-xs font-medium rounded border border-gray-800 transition flex items-center gap-1.5">
+                        <i data-lucide="eye" class="w-3.5 h-3.5"></i> Show/Hide Reference Card
+                    </button>
+                </div>
+            </div>
+
+            <!-- Float Action Footer Bar: Download / Prints -->
+            <div class="border-t border-gray-800 bg-gray-950/90 p-6 flex flex-col sm:flex-row items-center justify-between gap-4 z-20">
+                <div class="flex items-center gap-3">
+                    <span class="text-xs text-gray-400 font-medium">Export Formats:</span>
+                    <button onclick="exportToSVG()" class="px-4 py-2 bg-gray-900 hover:bg-gray-800 text-white rounded-lg border border-gray-800 transition text-xs font-semibold flex items-center gap-2">
+                        <i data-lucide="file-type-2" class="w-4 h-4 text-emerald-400"></i> Download Clean SVG
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-2 w-full sm:w-auto">
+                    <!-- PDF Document layout choices -->
+                    <select id="pdf-layout" class="bg-gray-900 border border-gray-800 text-xs rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                        <option value="fit" selected>Fit PDF Page to Ruler Bounds</option>
+                        <option value="a4-h">A4 Paper Landscape</option>
+                        <option value="a4-v">A4 Paper Portrait</option>
+                        <option value="letter-h">US Letter Landscape</option>
+                        <option value="letter-v">US Letter Portrait</option>
+                    </select>
+
+                    <button onclick="downloadPerfectPDF()" class="flex-1 sm:flex-none px-6 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-lg shadow-lg shadow-indigo-600/30 transition text-xs flex items-center justify-center gap-2">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        Download Actual Size PDF
+                    </button>
+                </div>
+            </div>
+
+        </section>
+
+    </section>
+
+    <!-- Calibration Reference Card HUD -->
+    <div id="calibration-card" class="fixed top-24 right-8 z-30 p-4 bg-indigo-950/95 border border-indigo-500/40 rounded-xl shadow-2xl backdrop-blur-md max-w-xs transition-opacity duration-300 pointer-events-none hidden">
+        <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold text-indigo-300">Reference Standard (Physical scale)</span>
+            <span class="text-[9px] bg-indigo-800/60 px-1.5 py-0.5 rounded text-indigo-200">Standard Card Size</span>
+        </div>
+        <p class="text-[10px] text-indigo-200/80 mb-3">
+            Physically hold a standard Debit/Credit card up to your screen. Slide the screen PPI calibrator until this block perfectly matches your card's size (85.6mm × 53.98mm).
+        </p>
+        <div id="calibration-card-box" class="bg-gradient-to-tr from-gray-900 to-gray-850 rounded-lg border-2 border-dashed border-indigo-500/80 flex flex-col justify-between p-3" style="width: 323.5px; height: 204px;">
+            <div class="flex justify-between items-start">
+                <i data-lucide="credit-card" class="w-6 h-6 text-indigo-500/70"></i>
+                <div class="w-7 h-5 bg-yellow-500/20 rounded"></div>
+            </div>
+            <div class="space-y-1">
+                <div class="h-2 w-32 bg-gray-800 rounded"></div>
+                <div class="h-2 w-20 bg-gray-800 rounded"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alert Modal component -->
+    <div id="alert-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 hidden">
+        <div class="bg-gray-950 border border-gray-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center space-x-3 text-amber-500">
+                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                <h3 class="text-lg font-bold text-white" id="alert-title">Notification</h3>
+            </div>
+            <p class="text-sm text-gray-400" id="alert-message">Alert description goes here.</p>
+            <div class="flex justify-end">
+                <button onclick="closeAlert()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg transition">
+                    Understood
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // App State
+        let state = {
+            mode: 'physical', // 'physical' or 'grid'
+            orientation: 'horizontal', // 'horizontal' or 'vertical'
+            
+            // Mode 1: Physical settings
+            length: 15, // numerical length
+            unit: 'cm', // 'cm', 'mm', 'in'
+            subdivisions: 10, // how many divisions per single major unit (e.g. 10 per cm, or 16 per inch)
+            majorInterval: 1, // e.g. label every 1 cm, or every 5 mm
+            
+            // Mode 2: Grid/Elements settings
+            gridElements: 100,
+            gridMajorIdx: 5,
+            gridMediumIdx: 0,
+            gridPixelStep: 6,
+
+            // Overall ruler specs
+            rulerBandSize: 60, // Width or Height cross section of back band
+            reverse: false,
+
+            // Numbers & Label configurations
+            showNumbers: true,
+            labelStyle: 'standard', // 'standard', 'tens', 'alternating-ticks', 'custom'
+            customPattern: '0, |, II, |, IV, |, VI',
+            textAlign: 'ticks-side', // 'ticks-side', 'opposite-side', 'center-band'
+            labelOffset: 12,
+            textRotation: 'parallel', // 'parallel', 'perpendicular'
+            fontSize: 10,
+            rulerFont: 'sans', // 'sans', 'serif', 'mono'
+
+            // Graphic options
+            tickMajorLen: 24,
+            tickMedLen: 16,
+            tickMinorLen: 10,
+            tickStroke: 1.5,
+            frameStyle: 'complete', // 'complete', 'open', 'top-bottom', 'frameless'
+
+            // Aesthetic Color Theme
+            colBg: '#ffffff',
+            colTick: '#000000',
+            colText: '#000000',
+
+            // Internal Screen Calibration & Pan/Zoom
+            screenPPI: 96, // default assume typical desktop display is 96 DPI
+            zoom: 1.0,
+            showCalibrationCard: false
+        };
+
+        // Standard screen calibration constant ratios
+        // 1 inch = 25.4 mm
+        const MM_TO_INCH = 1 / 25.4;
+
+        // On Load initialization
+        window.onload = function() {
+            lucide.createIcons();
+            populatePhysicalSelectDropdowns();
+            applyPreset('metric-15cm');
+            updateRuler();
+        };
+
+        // Populate physical subdivisions & labeling interval options dynamically
+        function populatePhysicalSelectDropdowns() {
+            const sub = document.getElementById('phys-subdiv');
+            const maj = document.getElementById('phys-major-interval');
+            
+            sub.innerHTML = '';
+            maj.innerHTML = '';
+
+            if (state.unit === 'cm') {
+                // Cm Subdivisions options
+                const cmSubdivisions = [
+                    { val: 10, text: '10 sub-ticks (1mm steps)' },
+                    { val: 5, text: '5 sub-ticks (2mm steps)' },
+                    { val: 2, text: '2 sub-ticks (5mm steps)' },
+                    { val: 1, text: '1 sub-tick (No subdivisions)' }
+                ];
+                cmSubdivisions.forEach(o => {
+                    sub.innerHTML += `<option value="${o.val}">${o.text}</option>`;
+                });
+                state.subdivisions = 10;
+
+                // Cm Major Intervals
+                const cmMajors = [
+                    { val: 1, text: 'Label every Centimeter' },
+                    { val: 2, text: 'Label every 2 Centimeters' },
+                    { val: 5, text: 'Label every 5 Centimeters' },
+                    { val: 10, text: 'Label every 10 Centimeters' }
+                ];
+                cmMajors.forEach(o => {
+                    maj.innerHTML += `<option value="${o.val}">${o.text}</option>`;
+                });
+                state.majorInterval = 1;
+
+            } else if (state.unit === 'mm') {
+                // Mm Subdivisions options
+                const mmSubdivisions = [
+                    { val: 1, text: '1 sub-tick (1mm steps)' },
+                    { val: 5, text: '5 sub-ticks (5mm steps)' },
+                    { val: 10, text: '10 sub-ticks (10mm steps)' }
+                ];
+                mmSubdivisions.forEach(o => {
+                    sub.innerHTML += `<option value="${o.val}">${o.text}</option>`;
+                });
+                state.subdivisions = 1;
+
+                // Mm Major Intervals
+                const mmMajors = [
+                    { val: 5, text: 'Label every 5 Millimeters' },
+                    { val: 10, text: 'Label every 10 Millimeters' },
+                    { val: 50, text: 'Label every 50 Millimeters' },
+                    { val: 100, text: 'Label every 100 Millimeters' }
+                ];
+                mmMajors.forEach(o => {
+                    maj.innerHTML += `<option value="${o.val}">${o.text}</option>`;
+                });
+                state.majorInterval = 10;
+
+            } else if (state.unit === 'in') {
+                // Inch Subdivisions options
+                const inSubdivisions = [
+                    { val: 16, text: '16 sub-ticks (1/16" steps)' },
+                    { val: 8, text: '8 sub-ticks (1/8" steps)' },
+                    { val: 4, text: '4 sub-ticks (1/4" steps)' },
+                    { val: 10, text: '10 sub-ticks (Decimal 1/10" steps)' },
+                    { val: 1, text: 'No subdivisions' }
+                ];
+                inSubdivisions.forEach(o => {
+                    sub.innerHTML += `<option value="${o.val}">${o.text}</option>`;
+                });
+                state.subdivisions = 16;
+
+                // Inch Major Intervals
+                const inMajors = [
+                    { val: 1, text: 'Label every Inch' },
+                    { val: 2, text: 'Label every 2 Inches' },
+                    { val: 5, text: 'Label every 5 Inches' }
+                ];
+                inMajors.forEach(o => {
+                    maj.innerHTML += `<option value="${o.val}">${o.text}</option>`;
+                });
+                state.majorInterval = 1;
+            }
+        }
+
+        // Change mode helper
+        function setMode(mode) {
+            state.mode = mode;
+            const physBtn = document.getElementById('mode-physical-btn');
+            const gridBtn = document.getElementById('mode-grid-btn');
+            const physCtrl = document.getElementById('physical-controls');
+            const gridCtrl = document.getElementById('grid-controls');
+
+            if (mode === 'physical') {
+                physBtn.className = "py-1.5 px-3 rounded text-xs font-medium transition bg-indigo-600 text-white shadow";
+                gridBtn.className = "py-1.5 px-3 rounded text-xs font-medium transition text-gray-400 hover:text-white";
+                physCtrl.classList.remove('hidden');
+                gridCtrl.classList.add('hidden');
+                document.getElementById('canvas-status').innerText = `Scale: Physical ${state.unit.toUpperCase()} Canvas`;
+            } else {
+                gridBtn.className = "py-1.5 px-3 rounded text-xs font-medium transition bg-indigo-600 text-white shadow";
+                physBtn.className = "py-1.5 px-3 rounded text-xs font-medium transition text-gray-400 hover:text-white";
+                gridCtrl.classList.remove('hidden');
+                physCtrl.classList.add('hidden');
+                document.getElementById('canvas-status').innerText = "Scale: Arbitrary Element Grid";
+            }
+            updateRuler();
+        }
+
+        // Set Orientation Helper
+        function setOrientation(orientation) {
+            state.orientation = orientation;
+            const hBtn = document.getElementById('orient-h-btn');
+            const vBtn = document.getElementById('orient-v-btn');
+
+            if (orientation === 'horizontal') {
+                hBtn.className = "py-1.5 px-3 rounded text-xs font-medium transition bg-indigo-600 text-white shadow flex items-center justify-center gap-1";
+                vBtn.className = "py-1.5 px-3 rounded text-xs font-medium transition text-gray-400 hover:text-white flex items-center justify-center gap-1";
+            } else {
+                vBtn.className = "py-1.5 px-3 rounded text-xs font-medium transition bg-indigo-600 text-white shadow flex items-center justify-center gap-1";
+                hBtn.className = "py-1.5 px-3 rounded text-xs font-medium transition text-gray-400 hover:text-white flex items-center justify-center gap-1";
+            }
+            updateRuler();
+        }
+
+        // Toggle custom labels section
+        function toggleNumberingInputs() {
+            state.showNumbers = document.getElementById('show-numbers').checked;
+            const container = document.getElementById('numbering-options');
+            if (state.showNumbers) {
+                container.classList.remove('opacity-40', 'pointer-events-none');
+            } else {
+                container.classList.add('opacity-40', 'pointer-events-none');
+            }
+            updateRuler();
+        }
+
+        // Change units trigger dropdown population
+        function changeUnit() {
+            state.unit = document.getElementById('phys-unit').value;
+            populatePhysicalSelectDropdowns();
+            
+            // Adjust default ruler length for visual sense
+            if (state.unit === 'cm') {
+                document.getElementById('phys-length').value = "15";
+            } else if (state.unit === 'mm') {
+                document.getElementById('phys-length').value = "150";
+            } else if (state.unit === 'in') {
+                document.getElementById('phys-length').value = "6";
+            }
+            
+            document.getElementById('canvas-status').innerText = `Scale: Physical ${state.unit.toUpperCase()} Canvas`;
+            updateRuler();
+        }
+
+        // Preset Apply configurations
+        function applyPreset(presetId) {
+            switch(presetId) {
+                case 'metric-15cm':
+                    setMode('physical');
+                    setOrientation('horizontal');
+                    document.getElementById('phys-unit').value = 'cm';
+                    state.unit = 'cm';
+                    populatePhysicalSelectDropdowns();
+                    document.getElementById('phys-length').value = '15';
+                    document.getElementById('phys-subdiv').value = '10';
+                    document.getElementById('phys-major-interval').value = '1';
+                    document.getElementById('show-numbers').checked = true;
+                    document.getElementById('label-style').value = 'standard';
+                    document.getElementById('ruler-theme').value = 'classic';
+                    document.getElementById('ruler-font').value = 'sans';
+                    document.getElementById('ruler-band-size').value = '55';
+                    document.getElementById('tick-stroke').value = '1.2';
+                    document.getElementById('tick-major-len').value = '24';
+                    document.getElementById('tick-med-len').value = '16';
+                    document.getElementById('tick-minor-len').value = '10';
+                    document.getElementById('frame-style').value = 'complete';
+                    break;
+
+                case 'inch-6':
+                    setMode('physical');
+                    setOrientation('horizontal');
+                    document.getElementById('phys-unit').value = 'in';
+                    state.unit = 'in';
+                    populatePhysicalSelectDropdowns();
+                    document.getElementById('phys-length').value = '6';
+                    document.getElementById('phys-subdiv').value = '16';
+                    document.getElementById('phys-major-interval').value = '1';
+                    document.getElementById('show-numbers').checked = true;
+                    document.getElementById('label-style').value = 'standard';
+                    document.getElementById('ruler-theme').value = 'dark-tech';
+                    document.getElementById('ruler-font').value = 'mono';
+                    document.getElementById('ruler-band-size').value = '60';
+                    document.getElementById('tick-stroke').value = '1.5';
+                    document.getElementById('tick-major-len').value = '25';
+                    document.getElementById('tick-med-len').value = '18';
+                    document.getElementById('tick-minor-len').value = '12';
+                    document.getElementById('frame-style').value = 'open';
+                    break;
+
+                case 'pipette-grid':
+                    setMode('grid');
+                    setOrientation('horizontal');
+                    document.getElementById('grid-elements').value = '100';
+                    document.getElementById('grid-major-idx').value = '10';
+                    document.getElementById('grid-medium-idx').value = '5';
+                    document.getElementById('grid-pixel-step').value = '6';
+                    document.getElementById('show-numbers').checked = true;
+                    document.getElementById('label-style').value = 'alternating-ticks';
+                    document.getElementById('ruler-theme').value = 'blueprint';
+                    document.getElementById('ruler-font').value = 'mono';
+                    document.getElementById('ruler-band-size').value = '50';
+                    document.getElementById('tick-stroke').value = '1.5';
+                    document.getElementById('tick-major-len').value = '22';
+                    document.getElementById('tick-med-len').value = '14';
+                    document.getElementById('tick-minor-len').value = '8';
+                    document.getElementById('frame-style').value = 'complete';
+                    break;
+
+                case 'engineering-vertical':
+                    setMode('physical');
+                    setOrientation('vertical');
+                    document.getElementById('phys-unit').value = 'mm';
+                    state.unit = 'mm';
+                    populatePhysicalSelectDropdowns();
+                    document.getElementById('phys-length').value = '150';
+                    document.getElementById('phys-subdiv').value = '10';
+                    document.getElementById('phys-major-interval').value = '10';
+                    document.getElementById('show-numbers').checked = true;
+                    document.getElementById('label-style').value = 'standard';
+                    document.getElementById('ruler-theme').value = 'classic';
+                    document.getElementById('ruler-font').value = 'serif';
+                    document.getElementById('ruler-band-size').value = '70';
+                    document.getElementById('tick-stroke').value = '1.2';
+                    document.getElementById('tick-major-len').value = '28';
+                    document.getElementById('tick-med-len').value = '18';
+                    document.getElementById('tick-minor-len').value = '10';
+                    document.getElementById('frame-style').value = 'complete';
+                    break;
+            }
+            
+            applyVisualTheme(); // automatically handles internal colors & triggers updateRuler()
+        }
+
+        // Apply presets for theme styling
+        function applyVisualTheme() {
+            const theme = document.getElementById('ruler-theme').value;
+            const bgEl = document.getElementById('col-bg');
+            const tickEl = document.getElementById('col-tick');
+            const textEl = document.getElementById('col-text');
+
+            if (theme === 'classic') {
+                bgEl.value = '#ffffff';
+                tickEl.value = '#000000';
+                textEl.value = '#000000';
+            } else if (theme === 'dark-tech') {
+                bgEl.value = '#1e293b';
+                tickEl.value = '#f97316';
+                textEl.value = '#f8fafc';
+            } else if (theme === 'blueprint') {
+                bgEl.value = '#1d4ed8';
+                tickEl.value = '#ffffff';
+                textEl.value = '#93c5fd';
+            } else if (theme === 'wood') {
+                bgEl.value = '#cb8a4c';
+                tickEl.value = '#3e2723';
+                textEl.value = '#3e2723';
+            } else if (theme === 'minimal') {
+                bgEl.value = '#f8fafc';
+                tickEl.value = '#64748b';
+                textEl.value = '#0f172a';
+            }
+            updateRuler();
+        }
+
+        // Sync inputs from UI to local script state object
+        function syncInputsToState() {
+            state.length = parseFloat(document.getElementById('phys-length').value) || 15;
+            state.unit = document.getElementById('phys-unit').value;
+            state.subdivisions = parseInt(document.getElementById('phys-subdiv').value) || 10;
+            state.majorInterval = parseFloat(document.getElementById('phys-major-interval').value) || 1;
+
+            state.gridElements = parseInt(document.getElementById('grid-elements').value) || 100;
+            state.gridMajorIdx = parseInt(document.getElementById('grid-major-idx').value) || 5;
+            state.gridMediumIdx = parseInt(document.getElementById('grid-medium-idx').value) || 0;
+            state.gridPixelStep = parseFloat(document.getElementById('grid-pixel-step').value) || 6;
+
+            state.rulerBandSize = parseFloat(document.getElementById('ruler-band-size').value) || 50;
+            state.reverse = document.getElementById('reverse-scale').checked;
+
+            state.showNumbers = document.getElementById('show-numbers').checked;
+            state.labelStyle = document.getElementById('label-style').value;
+            state.customPattern = document.getElementById('custom-pattern').value;
+            state.textAlign = document.getElementById('text-align').value;
+            state.labelOffset = parseFloat(document.getElementById('label-offset').value) || 12;
+            state.textRotation = document.getElementById('text-rotation').value;
+            state.fontSize = parseInt(document.getElementById('font-size').value) || 10;
+            state.rulerFont = document.getElementById('ruler-font').value;
+
+            state.tickMajorLen = parseFloat(document.getElementById('tick-major-len').value) || 24;
+            state.tickMedLen = parseFloat(document.getElementById('tick-med-len').value) || 16;
+            state.tickMinorLen = parseFloat(document.getElementById('tick-minor-len').value) || 10;
+            state.tickStroke = parseFloat(document.getElementById('tick-stroke').value) || 1.2;
+            state.frameStyle = document.getElementById('frame-style').value;
+
+            state.colBg = document.getElementById('col-bg').value;
+            state.colTick = document.getElementById('col-tick').value;
+            state.colText = document.getElementById('col-text').value;
+
+            // Show or hide the custom list inputs depending on select box
+            const patternCont = document.getElementById('custom-pattern-container');
+            if (state.labelStyle === 'custom') {
+                patternCont.classList.remove('hidden');
+            } else {
+                patternCont.classList.add('hidden');
+            }
+        }
+
+        // Get matching CSS font name
+        function getFontFamilyName(key) {
+            if (key === 'sans') return "'Plus Jakarta Sans', 'Inter', sans-serif";
+            if (key === 'serif') return "'Playfair Display', 'Georgia', serif";
+            if (key === 'mono') return "'Fira Code', 'Courier New', monospace";
+            return "sans-serif";
+        }
+
+        // Core tick-generation engine logic
+        // This function outputs an array of ticks with precise spatial positions
+        // measured relative to the start of the ruler band.
+        function generateTicks() {
+            let ticks = [];
+
+            if (state.mode === 'physical') {
+                // Number of increments depending on length unit
+                // To display physical size accurately on screen, we convert length (e.g. cm) to mm first.
+                let lenInMm = 0;
+                if (state.unit === 'cm') lenInMm = state.length * 10;
+                else if (state.unit === 'mm') lenInMm = state.length;
+                else if (state.unit === 'in') lenInMm = state.length * 25.4;
+
+                // Steps represented in pixels on screen depend on state.screenPPI
+                // standard: 96 pixels = 1 inch (25.4mm)
+                // pixSpacing = (PPI / 25.4) * mm
+                const pixelsPerMm = state.screenPPI / 25.4;
+                const totalWidthPx = lenInMm * pixelsPerMm;
+
+                // Total physical steps
+                // For metric, if unit is cm & sub is 10, total subdivisions across 1 cm = 10 (each step is 1mm).
+                // Let's find step distance in millimeters.
+                let stepMm = 1.0; 
+                if (state.unit === 'cm') {
+                    stepMm = 10 / state.subdivisions; // if sub=10, step is 1mm. If sub=5, step is 2mm.
+                } else if (state.unit === 'mm') {
+                    stepMm = state.subdivisions; // sub represents mm between ticks
+                } else if (state.unit === 'in') {
+                    stepMm = 25.4 / state.subdivisions; // step in mm
+                }
+
+                const totalSteps = Math.floor(lenInMm / stepMm);
+
+                for (let i = 0; i <= totalSteps; i++) {
+                    const currentMm = i * stepMm;
+                    const posPx = currentMm * pixelsPerMm;
+
+                    // Classify tick: major, medium, minor
+                    let type = 'minor';
+                    let labelText = '';
+
+                    if (state.unit === 'cm') {
+                        // every 10mm (1cm) is a major mark
+                        const cmVal = currentMm / 10;
+                        if (Math.abs(cmVal - Math.round(cmVal)) < 0.001) {
+                            const roundedCm = Math.round(cmVal);
+                            if (roundedCm % state.majorInterval === 0) {
+                                type = 'major';
+                                labelText = generateLabelValue(roundedCm);
+                            } else {
+                                type = 'medium';
+                            }
+                        } else if (Math.abs((currentMm / 5) - Math.round(currentMm / 5)) < 0.001) {
+                            type = 'medium';
+                        }
+                    } else if (state.unit === 'mm') {
+                        // mm major interval represents custom mm spacing
+                        if (Math.round(currentMm) % state.majorInterval === 0) {
+                            type = 'major';
+                            labelText = generateLabelValue(Math.round(currentMm));
+                        } else if (Math.round(currentMm) % (state.majorInterval / 2) === 0) {
+                            type = 'medium';
+                        }
+                    } else if (state.unit === 'in') {
+                        // every 25.4mm (1 inch) is major mark
+                        const inchVal = currentMm / 25.4;
+                        if (Math.abs(inchVal - Math.round(inchVal)) < 0.001) {
+                            const roundedInch = Math.round(inchVal);
+                            if (roundedInch % state.majorInterval === 0) {
+                                type = 'major';
+                                labelText = generateLabelValue(roundedInch);
+                            } else {
+                                type = 'medium';
+                            }
+                        } else {
+                            // Sub-ticks logic for imperial halfway markers
+                            // check if 1/2, 1/4, 1/8 increments etc.
+                            const sixteenths = Math.round(inchVal * 16);
+                            if (sixteenths % 8 === 0) {
+                                type = 'medium';
+                            }
+                        }
+                    }
+
+                    ticks.push({
+                        pos: posPx,
+                        physPosMm: currentMm,
+                        type: type,
+                        label: labelText
+                    });
+                }
+
+            } else {
+                // MODE 2: Grid count workflow
+                for (let i = 0; i <= state.gridElements; i++) {
+                    const posPx = i * state.gridPixelStep;
+                    let type = 'minor';
+                    let labelText = '';
+
+                    const isMajor = (state.gridMajorIdx > 0 && i % state.gridMajorIdx === 0);
+                    const isMedium = (state.gridMediumIdx > 0 && i % state.gridMediumIdx === 0);
+
+                    if (isMajor) {
+                        type = 'major';
+                        labelText = generateLabelValue(i);
+                    } else if (isMedium) {
+                        type = 'medium';
+                    }
+
+                    ticks.push({
+                        pos: posPx,
+                        physPosMm: null, // no true physics mapping here
+                        type: type,
+                        label: labelText
+                    });
+                }
+            }
+
+            // If reverse mode is activated, invert structural array order
+            if (state.reverse) {
+                const maxPos = ticks[ticks.length - 1].pos;
+                ticks = ticks.map(t => {
+                    return {
+                        ...t,
+                        pos: maxPos - t.pos
+                    };
+                });
+            }
+
+            return ticks;
+        }
+
+        // Generates string contents depending on labeling intervals and pattern overrides
+        function generateLabelValue(idx) {
+            if (state.labelStyle === 'standard') {
+                return idx.toString();
+            } else if (state.labelStyle === 'tens') {
+                return (idx * 10).toString();
+            } else if (state.labelStyle === 'alternating-ticks') {
+                // e.g. index is 10, return label, index 5, return '|'
+                // For custom tick-intertwine logic
+                if (state.mode === 'physical') {
+                    return idx.toString();
+                } else {
+                    // grid element alternate
+                    if (idx % (state.gridMajorIdx * 2) === 0) {
+                        return idx.toString();
+                    } else {
+                        return "|";
+                    }
+                }
+            } else if (state.labelStyle === 'custom') {
+                const patterns = state.customPattern.split(',').map(s => s.trim());
+                if (patterns.length === 0) return idx.toString();
+                
+                // loop through index using modular math
+                let relativeIdx = 0;
+                if (state.mode === 'physical') {
+                    relativeIdx = Math.floor(idx / state.majorInterval);
+                } else {
+                    relativeIdx = Math.floor(idx / state.gridMajorIdx);
+                }
+                
+                const patVal = patterns[relativeIdx % patterns.length];
+                return patVal || "";
+            }
+            return idx.toString();
+        }
+
+        // Render live SVG view on the page workspace
+        function updateRuler() {
+            syncInputsToState();
+            const ticks = generateTicks();
+            const tickCount = ticks.length;
+            if (tickCount === 0) return;
+
+            // Total visual space limits
+            let spanLen = Math.max(...ticks.map(t => t.pos));
+            const padding = 40; // canvas padding to avoid label truncation
+            
+            // Layout dimension properties depending on Horizontal or Vertical orientation
+            let svgWidth, svgHeight;
+            let rulerX, rulerY, rulerW, rulerH;
+
+            if (state.orientation === 'horizontal') {
+                svgWidth = spanLen + (padding * 2);
+                svgHeight = state.rulerBandSize + (padding * 2);
+                
+                rulerX = padding;
+                rulerY = padding;
+                rulerW = spanLen;
+                rulerH = state.rulerBandSize;
+            } else {
+                svgWidth = state.rulerBandSize + (padding * 2);
+                svgHeight = spanLen + (padding * 2);
+                
+                rulerX = padding;
+                rulerY = padding;
+                rulerW = state.rulerBandSize;
+                rulerH = spanLen;
+            }
+
+            // Build dynamic SVG String
+            let svgHtml = `<svg id="ruler-svg" width="${svgWidth}" height="${svgHeight}" viewBox="0 0 ${svgWidth} ${svgHeight}" xmlns="http://www.w3.org/2000/svg" style="background-color: transparent;">`;
+
+            // Draw Ruler Backing panel
+            svgHtml += `<rect x="${rulerX}" y="${rulerY}" width="${rulerW}" height="${rulerH}" fill="${state.colBg}" />`;
+
+            // Draw Border style geometries
+            const rightEdge = rulerX + rulerW;
+            const bottomEdge = rulerY + rulerH;
+            
+            if (state.frameStyle === 'complete') {
+                svgHtml += `<rect x="${rulerX}" y="${rulerY}" width="${rulerW}" height="${rulerH}" fill="none" stroke="${state.colTick}" stroke-width="${state.tickStroke}" />`;
+            } else if (state.frameStyle === 'open') {
+                // Draw 3 sides (open on the tick edge side depending on position)
+                if (state.orientation === 'horizontal') {
+                    svgHtml += `<path d="M ${rulerX} ${rulerY} L ${rulerX} ${bottomEdge} L ${rightEdge} ${bottomEdge} L ${rightEdge} ${rulerY}" fill="none" stroke="${state.colTick}" stroke-width="${state.tickStroke}" />`;
+                } else {
+                    svgHtml += `<path d="M ${rulerX} ${rulerY} L ${rightEdge} ${rulerY} L ${rightEdge} ${bottomEdge} L ${rulerX} ${bottomEdge}" fill="none" stroke="${state.colTick}" stroke-width="${state.tickStroke}" />`;
+                }
+            } else if (state.frameStyle === 'top-bottom') {
+                // Tick side line only
+                if (state.orientation === 'horizontal') {
+                    svgHtml += `<line x1="${rulerX}" y1="${rulerY}" x2="${rightEdge}" y2="${rulerY}" stroke="${state.colTick}" stroke-width="${state.tickStroke}" />`;
+                } else {
+                    svgHtml += `<line x1="${rulerX}" y1="${rulerY}" x2="${rulerX}" y2="${bottomEdge}" stroke="${state.colTick}" stroke-width="${state.tickStroke}" />`;
+                }
+            }
+
+            // Render Ticks and labels
+            ticks.forEach(t => {
+                let tickLen = state.tickMinorLen;
+                if (t.type === 'major') tickLen = state.tickMajorLen;
+                else if (t.type === 'medium') tickLen = state.tickMedLen;
+
+                let x1, y1, x2, y2;
+                let labelX, labelY;
+                let anchor = 'middle';
+                let baseline = 'middle';
+
+                if (state.orientation === 'horizontal') {
+                    // Position is absolute relative to rulerX
+                    const xPos = rulerX + t.pos;
+                    x1 = xPos;
+                    x2 = xPos;
+                    y1 = rulerY;
+                    y2 = rulerY + tickLen;
+
+                    // Align labels placement above or below ticks
+                    if (state.textAlign === 'ticks-side') {
+                        labelX = xPos;
+                        labelY = y2 + state.labelOffset;
+                        baseline = 'hanging';
+                    } else if (state.textAlign === 'opposite-side') {
+                        labelX = xPos;
+                        labelY = bottomEdge - state.labelOffset;
+                        baseline = 'alphabetic';
+                    } else {
+                        // center in band
+                        labelX = xPos;
+                        labelY = rulerY + (state.rulerBandSize / 2);
+                        baseline = 'middle';
+                    }
+                } else {
+                    // Vertical Ruler Layout
+                    const yPos = rulerY + t.pos;
+                    x1 = rulerX;
+                    x2 = rulerX + tickLen;
+                    y1 = yPos;
+                    y2 = yPos;
+
+                    if (state.textAlign === 'ticks-side') {
+                        labelX = x2 + state.labelOffset;
+                        labelY = yPos;
+                        anchor = 'start';
+                    } else if (state.textAlign === 'opposite-side') {
+                        labelX = rightEdge - state.labelOffset;
+                        labelY = yPos;
+                        anchor = 'end';
+                    } else {
+                        // center in band
+                        labelX = rulerX + (state.rulerBandSize / 2);
+                        labelY = yPos;
+                        anchor = 'middle';
+                    }
+                }
+
+                // Draw Tick Line
+                svgHtml += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${state.colTick}" stroke-width="${state.tickStroke}" stroke-linecap="round" />`;
+
+                // Draw Text Label if toggled
+                if (state.showNumbers && t.label && t.label.trim() !== '') {
+                    const rotStyle = (state.textRotation === 'perpendicular') 
+                        ? `transform="rotate(-90 ${labelX} ${labelY})"` 
+                        : '';
+                    const fontFamily = getFontFamilyName(state.rulerFont);
+
+                    svgHtml += `<text x="${labelX}" y="${labelY}" 
+                        fill="${state.colText}" 
+                        font-family="${fontFamily}" 
+                        font-size="${state.fontSize}" 
+                        font-weight="500"
+                        text-anchor="${anchor}" 
+                        dominant-baseline="${baseline}" 
+                        ${rotStyle}>${t.label}</text>`;
+                }
+            });
+
+            svgHtml += `</svg>`;
+
+            // Mount generated SVG onto DOM container
+            document.getElementById('ruler-container').innerHTML = svgHtml;
+
+            // Trigger workspace dimension adjustments & calibration box sizing
+            updateCalibrationCardSize();
+        }
+
+        // Live interactive View zooms
+        function zoomView(multiplier) {
+            state.zoom *= multiplier;
+            // clamp zoom logically to avoid distortion
+            if (state.zoom < 0.2) state.zoom = 0.2;
+            if (state.zoom > 5.0) state.zoom = 5.0;
+            applyViewportScale();
+        }
+
+        function resetZoom() {
+            state.zoom = 1.0;
+            applyViewportScale();
+        }
+
+        function applyViewportScale() {
+            const container = document.getElementById('ruler-container');
+            container.style.transform = `scale(${state.zoom})`;
+            document.getElementById('zoom-indicator').innerText = `${Math.round(state.zoom * 100)}%`;
+        }
+
+        // Screen Calibration utilities
+        function changePPISlider(val) {
+            state.screenPPI = parseInt(val) || 96;
+            document.getElementById('ppi-val').innerText = `${state.screenPPI} DPI`;
+            updateRuler();
+        }
+
+        function toggleCardCalibration() {
+            state.showCalibrationCard = !state.showCalibrationCard;
+            const card = document.getElementById('calibration-card');
+            if (state.showCalibrationCard) {
+                card.classList.remove('hidden');
+                card.style.opacity = '1';
+            } else {
+                card.style.opacity = '0';
+                setTimeout(() => card.classList.add('hidden'), 300);
+            }
+        }
+
+        // Resizes standard credit card reference element based on DPI slider
+        function updateCalibrationCardSize() {
+            const cardBox = document.getElementById('calibration-card-box');
+            if (!cardBox) return;
+            // Debit Card Physical sizes: 85.60 mm wide x 53.98 mm high
+            // Inches: 3.37 inch x 2.125 inch
+            const widthInInches = 85.60 * MM_TO_INCH;
+            const heightInInches = 53.98 * MM_TO_INCH;
+
+            const targetWidthPx = widthInInches * state.screenPPI;
+            const targetHeightPx = heightInInches * state.screenPPI;
+
+            cardBox.style.width = `${targetWidthPx}px`;
+            cardBox.style.height = `${targetHeightPx}px`;
+        }
+
+        // CUSTOM NOTIFICATIONS HANDLERS
+        function triggerAlert(title, message) {
+            document.getElementById('alert-title').innerText = title;
+            document.getElementById('alert-message').innerText = message;
+            document.getElementById('alert-modal').classList.remove('hidden');
+        }
+
+        function closeAlert() {
+            document.getElementById('alert-modal').classList.add('hidden');
+        }
+
+        // ==========================================
+        // EXPORT ENGINE 1: CLEAN SVG DOWNLOAD
+        // ==========================================
+        function exportToSVG() {
+            const svgElement = document.getElementById('ruler-svg');
+            if (!svgElement) {
+                triggerAlert('System Error', 'Could not locate ruler preview to export.');
+                return;
+            }
+
+            // Serialize SVG source
+            const serializer = new XMLSerializer();
+            let source = serializer.serializeToString(svgElement);
+
+            // Add standard XML declaration & namespaces if missing
+            if (!source.match(/^<svg[^>]+xmlns="http\/\/www\.w3\.org\/2000\/svg"/)) {
+                source = source.replace(/^<svg/, '<svg xmlns="http://www.w3.org/2000/svg"');
+            }
+            if (!source.match(/^<svg[^>]+"http\/\/www\.w3\.org\/1999\/xlink"/)) {
+                source = source.replace(/^<svg/, '<svg xmlns:xlink="http://www.w3.org/1999/xlink"');
+            }
+
+            const svgDoc = '<?xml version="1.0" standalone="no"?>\r\n' + source;
+            const url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgDoc);
+
+            const downloadLink = document.createElement("a");
+            downloadLink.href = url;
+            downloadLink.download = `custom_linear_scale_${state.mode}_${state.orientation}.svg`;
+            document.body.appendChild(downloadLink);
+            downloadLink.click();
+            document.body.removeChild(downloadLink);
+        }
+
+        // ==========================================
+        // EXPORT ENGINE 2: PHYSICAL-SIZE VECTOR PDF 
+        // ==========================================
+        // Uses jsPDF to plot ticks at absolute, physically exact millimetric coordinates
+        function downloadPerfectPDF() {
+            try {
+                const { jsPDF } = window.jspdf;
+                if (!jsPDF) {
+                    triggerAlert('Library Error', 'PDF Generation module not loaded. Please ensure you are online.');
+                    return;
+                }
+
+                // Gather properties & convert to millimeters
+                let lengthMm = 0;
+                if (state.mode === 'physical') {
+                    if (state.unit === 'cm') lengthMm = state.length * 10;
+                    else if (state.unit === 'mm') lengthMm = state.length;
+                    else if (state.unit === 'in') lengthMm = state.length * 25.4;
+                } else {
+                    // In Grid Element Mode, we approximate scale by setting 1 step = 1 mm on printed paper
+                    lengthMm = state.gridElements; 
+                }
+
+                const bandSizeMm = state.rulerBandSize * 0.264583; // convert px to mm (approx standard metric conversion)
+                const pdfLayout = document.getElementById('pdf-layout').value;
+
+                // Setup layout properties & paper metrics
+                let docWidth, docHeight;
+                let orientationChar = 'l'; // landscape vs portrait
+                let originX = 15; // default 15mm margin
+                let originY = 15;
+
+                if (pdfLayout === 'fit') {
+                    // Fits page precisely around the custom scale shape with 10mm padding bounds
+                    if (state.orientation === 'horizontal') {
+                        docWidth = lengthMm + 30;
+                        docHeight = bandSizeMm + 30;
+                        orientationChar = (docWidth > docHeight) ? 'l' : 'p';
+                    } else {
+                        docWidth = bandSizeMm + 30;
+                        docHeight = lengthMm + 30;
+                        orientationChar = (docWidth > docHeight) ? 'l' : 'p';
+                    }
+                } else if (pdfLayout === 'a4-h') {
+                    docWidth = 297; docHeight = 210; orientationChar = 'l';
+                } else if (pdfLayout === 'a4-v') {
+                    docWidth = 210; docHeight = 297; orientationChar = 'p';
+                } else if (pdfLayout === 'letter-h') {
+                    docWidth = 279.4; docHeight = 215.9; orientationChar = 'l';
+                } else if (pdfLayout === 'letter-v') {
+                    docWidth = 215.9; docHeight = 279.4; orientationChar = 'p';
+                }
+
+                // Create jsPDF Document
+                const doc = new jsPDF({
+                    orientation: orientationChar,
+                    unit: 'mm',
+                    format: (pdfLayout === 'fit') ? [docWidth, docHeight] : 'a4'
+                });
+
+                // Override Letter page formats
+                if (pdfLayout.startsWith('letter')) {
+                    doc.setPage(1);
+                    // Standardizes letter size context values
+                }
+
+                // If centering on standard A4 / US Letter paper sheets, recalculate margins
+                if (pdfLayout !== 'fit') {
+                    if (state.orientation === 'horizontal') {
+                        originX = (docWidth - lengthMm) / 2;
+                        originY = (docHeight - bandSizeMm) / 2;
+                    } else {
+                        originX = (docWidth - bandSizeMm) / 2;
+                        originY = (docHeight - lengthMm) / 2;
+                    }
+                }
+
+                // Draw Background Plate Fill
+                doc.setFillColor(state.colBg);
+                if (state.orientation === 'horizontal') {
+                    doc.rect(originX, originY, lengthMm, bandSizeMm, 'F');
+                } else {
+                    doc.rect(originX, originY, bandSizeMm, lengthMm, 'F');
+                }
+
+                // Frame Outline Borders
+                doc.setDrawColor(state.colTick);
+                doc.setLineWidth(state.tickStroke * 0.264583); // convert pixel tick stroke to millimeter scale
+
+                const rEndMm = originX + lengthMm;
+                const bEndMm = originY + bandSizeMm;
+
+                if (state.frameStyle === 'complete') {
+                    if (state.orientation === 'horizontal') {
+                        doc.rect(originX, originY, lengthMm, bandSizeMm, 'S');
+                    } else {
+                        doc.rect(originX, originY, bandSizeMm, lengthMm, 'S');
+                    }
+                } else if (state.frameStyle === 'open') {
+                    if (state.orientation === 'horizontal') {
+                        doc.line(originX, originY, originX, bEndMm);
+                        doc.line(originX, bEndMm, rEndMm, bEndMm);
+                        doc.line(rEndMm, bEndMm, rEndMm, originY);
+                    } else {
+                        doc.line(originX, originY, bEndMm, originY);
+                        doc.line(bEndMm, originY, bEndMm, rEndMm);
+                        doc.line(bEndMm, rEndMm, originX, rEndMm);
+                    }
+                } else if (state.frameStyle === 'top-bottom') {
+                    if (state.orientation === 'horizontal') {
+                        doc.line(originX, originY, rEndMm, originY);
+                    } else {
+                        doc.line(originX, originY, originX, rEndMm);
+                    }
+                }
+
+                // Generate and plot clean physical elements ticks
+                const ticks = generateTicks();
+                doc.setTextColor(state.colText);
+                
+                // Map fonts to system safe standard vector postscript names
+                let psFont = 'Helvetica';
+                if (state.rulerFont === 'serif') psFont = 'Times';
+                else if (state.rulerFont === 'mono') psFont = 'Courier';
+                doc.setFont(psFont, 'normal');
+
+                // Adjust font size scaling to print-safe pt dimensions
+                doc.setFontSize(state.fontSize);
+
+                ticks.forEach(t => {
+                    // Extract precise metric equivalents
+                    let currentMm = 0;
+                    if (state.mode === 'physical') {
+                        currentMm = t.physPosMm;
+                    } else {
+                        // Elements count gets drawn as direct millimeter steps (1 element = 1 mm)
+                        // If reversed is flagged, physical arrays are already modified
+                        currentMm = (state.reverse) ? (lengthMm - (t.pos / state.gridPixelStep)) : (t.pos / state.gridPixelStep);
+                    }
+
+                    // Height sizing values
+                    let tickLenMm = state.tickMinorLen * 0.264583;
+                    if (t.type === 'major') tickLenMm = state.tickMajorLen * 0.264583;
+                    else if (t.type === 'medium') tickLenMm = state.tickMedLen * 0.264583;
+
+                    let x1, y1, x2, y2;
+                    let labelX, labelY;
+                    let align = 'center';
+
+                    const axisPos = (state.reverse) ? (lengthMm - currentMm) : currentMm;
+
+                    if (state.orientation === 'horizontal') {
+                        const targetX = originX + axisPos;
+                        x1 = targetX;
+                        x2 = targetX;
+                        y1 = originY;
+                        y2 = originY + tickLenMm;
+
+                        if (state.textAlign === 'ticks-side') {
+                            labelX = targetX;
+                            labelY = y2 + (state.labelOffset * 0.264583) + 1; // apply scaling offset
+                        } else if (state.textAlign === 'opposite-side') {
+                            labelX = targetX;
+                            labelY = bEndMm - (state.labelOffset * 0.264583);
+                        } else {
+                            labelX = targetX;
+                            labelY = originY + (bandSizeMm / 2);
+                        }
+                    } else {
+                        // Vertical plotting layouts
+                        const targetY = originY + axisPos;
+                        x1 = originX;
+                        x2 = originX + tickLenMm;
+                        y1 = targetY;
+                        y2 = targetY;
+
+                        if (state.textAlign === 'ticks-side') {
+                            labelX = x2 + (state.labelOffset * 0.264583);
+                            labelY = targetY;
+                            align = 'left';
+                        } else if (state.textAlign === 'opposite-side') {
+                            labelX = rEndMm - (state.labelOffset * 0.264583);
+                            labelY = targetY;
+                            align = 'right';
+                        } else {
+                            labelX = originX + (bandSizeMm / 2);
+                            labelY = targetY;
+                        }
+                    }
+
+                    // Render lines inside PDF document context
+                    doc.line(x1, y1, x2, y2);
+
+                    // Add numeric label
+                    if (state.showNumbers && t.label && t.label.trim() !== '') {
+                        // Parallel rotation angles or absolute vertical text alignment corrections
+                        let angle = 0;
+                        if (state.textRotation === 'perpendicular') {
+                            angle = 270;
+                        }
+
+                        // Align coordinate center
+                        doc.text(t.label, labelX, labelY, {
+                            align: align,
+                            angle: angle,
+                            baseline: 'middle'
+                        });
+                    }
+                });
+
+                // Save PDF trigger
+                doc.save(`accurate_actual_size_ruler_${state.length}${state.unit}.pdf`);
+
+            } catch (err) {
+                console.error(err);
+                triggerAlert('PDF Build Failed', `An error occurred during calculation. Detail: ${err.message}`);
+            }
+        }
+    </script>
+</body>
+</html>
